@@ -425,16 +425,19 @@ void loop() {
       const ref = firebase.database().ref('state');
       firebase.auth().onAuthStateChanged(user => {
         ref.off();
+        if (tapRef) tapRef.off();
+        tapRef = null;
         dbRef = null;
         if (!user) return showApp(false);
         ref.on('value', snap => {
           dbRef = ref;
-          if (snap.val()) state = JSON.parse(snap.val());
+          if (snap.val()) state = Object.assign({ students: [], records: {}, logs: [] }, JSON.parse(snap.val()));
           else saveState();
           const d = document.getElementById('matrixDate');
           if (!d.value) d.value = todayStr;
           showApp(true);
           renderAll();
+          listenTaps();
         }, () => showLoginError('Database access illa. Rules-la UID check pannunga.'));
       });
     } catch (err) {
@@ -448,6 +451,43 @@ void loop() {
       firebase.auth().signInWithEmailAndPassword(email, pass)
         .catch(() => showLoginError('Invalid email or password.'));
     });
+
+    // ESP32 anuppura card taps-a attendance-aa maathum
+    let tapRef = null;
+    function listenTaps() {
+      if (tapRef) return;
+      tapRef = firebase.database().ref('taps');
+      tapRef.on('child_added', snap => {
+        const tap = snap.val();
+        snap.ref.remove();
+        const clean = u => String(u).replace(/[^0-9a-f]/gi, '').toUpperCase();
+        const when = new Date(tap.ts);
+        const hm = when.toTimeString().slice(0, 5);
+        const starts = ['09:30', '10:10', '10:50', '11:45', '12:25', '13:05'];
+        const ends = ['10:10', '10:50', '11:30', '12:25', '13:05', '13:45'];
+        const p = starts.findIndex((t, i) => hm >= t && hm < ends[i]);
+        const stu = state.students.find(x => clean(x.rfid) === clean(tap.uid));
+        if (!stu) {
+          document.getElementById('stuRfid').value = tap.uid;
+          return showToast('Pudhu card: ' + tap.uid);
+        }
+        if (p < 0) return showToast('Period time illa: ' + stu.name);
+        const date = when.toLocaleDateString('en-CA');
+        state.records = state.records || {};
+        state.records[date] = state.records[date] || {};
+        const marks = state.records[date][stu.id] || ['A','A','A','A','A','A'];
+        if (marks[p] !== 'A') return;
+        const [h, m] = starts[p].split(':');
+        marks[p] = when.getHours() * 60 + when.getMinutes() - h * 60 - m > 10 ? 'L' : 'P';
+        state.records[date][stu.id] = marks;
+        state.logs = state.logs || [];
+        state.logs.unshift({ time: when.toLocaleTimeString(), name: stu.name, rfid: stu.rfid,
+          order: document.getElementById('matrixDayOrder').value, period: p });
+        saveState();
+        renderAll();
+        showToast('Card: ' + stu.name + ' P' + (p + 1));
+      });
+    }
 
     function logout() {
       firebase.auth().signOut();
