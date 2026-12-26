@@ -32,7 +32,7 @@
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
-          <input id="loginEmail" type="email" required placeholder="admin@skpcollege.edu"
+          <input id="loginEmail" type="email" required placeholder="Email"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:outline-none text-sm" />
         </div>
         <div>
@@ -46,10 +46,6 @@
         </button>
       </form>
 
-      <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-        <span>Demo: <b>admin@skpcollege.edu</b> / <b>admin123</b></span>
-        <button onclick="autoFillDemo()" class="text-blue-700 hover:underline font-semibold">Auto-fill</button>
-      </div>
     </div>
   </div>
 
@@ -364,7 +360,20 @@ void loop() {
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
+    // INGA UNGA FIREBASE CONFIG PASTE PANNUNGA
+    const firebaseConfig = {
+      apiKey: "AIzaSyDMPS7cCWQi--5H4MxEFDnrt1kXX0-ozfY",
+      authDomain: "skp-arts-attendance.firebaseapp.com",
+      databaseURL: "https://skp-arts-attendance-default-rtdb.firebaseio.com",
+      projectId: "skp-arts-attendance",
+      appId: "1:14832122654:web:6ec11fd2b5fc4a1db2270f"
+    };
+    let dbRef = null;
+
     const PERIOD_TIMES = ['09:30–10:10', '10:10–10:50', '10:50–11:30', '11:45–12:25', '12:25–01:05', '01:05–01:45'];
     const TIMETABLE = {
       I:   ['English', 'Tamil', 'MA', 'STAT', 'MM', 'English'],
@@ -375,9 +384,9 @@ void loop() {
       VI:  ['CAB', 'STAT', 'MM', 'Tamil', 'English', 'MA']
     };
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toLocaleDateString('en-CA');
 
-    let state = JSON.parse(localStorage.getItem('skp_rfid_state')) || {
+    let state = {
       students: [
         { id: '1', roll: '26BBA01', name: 'Arjun Kumar', rfid: 'A1 B2 C3 D4' },
         { id: '2', roll: '26BBA02', name: 'Divya Priya', rfid: 'E5 F6 12 34' },
@@ -390,7 +399,7 @@ void loop() {
     };
 
     function saveState() {
-      localStorage.setItem('skp_rfid_state', JSON.stringify(state));
+      dbRef.set(JSON.stringify(state)).catch(() => showToast('Save aagala. Internet / rules check pannunga.'));
     }
 
     function showToast(msg) {
@@ -400,28 +409,48 @@ void loop() {
       setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
-    function autoFillDemo() {
-      document.getElementById('loginEmail').value = 'admin@skpcollege.edu';
-      document.getElementById('loginPassword').value = 'admin123';
+    function showLoginError(text) {
+      const el = document.getElementById('loginError');
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+
+    function showApp(on) {
+      document.getElementById('appView').classList.toggle('hidden', !on);
+      document.getElementById('loginView').classList.toggle('hidden', on);
+    }
+
+    try {
+      firebase.initializeApp(firebaseConfig);
+      const ref = firebase.database().ref('state');
+      firebase.auth().onAuthStateChanged(user => {
+        ref.off();
+        dbRef = null;
+        if (!user) return showApp(false);
+        ref.on('value', snap => {
+          dbRef = ref;
+          if (snap.val()) state = JSON.parse(snap.val());
+          else saveState();
+          const d = document.getElementById('matrixDate');
+          if (!d.value) d.value = todayStr;
+          showApp(true);
+          renderAll();
+        }, () => showLoginError('Database access illa. Rules-la UID check pannunga.'));
+      });
+    } catch (err) {
+      showLoginError('Firebase config innum podala.');
     }
 
     document.getElementById('loginForm').addEventListener('submit', e => {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
       const pass = document.getElementById('loginPassword').value;
-      if (email === 'admin@skpcollege.edu' && pass === 'admin123') {
-        document.getElementById('loginView').classList.add('hidden');
-        document.getElementById('appView').classList.remove('hidden');
-        document.getElementById('matrixDate').value = todayStr;
-        renderAll();
-      } else {
-        document.getElementById('loginError').classList.remove('hidden');
-      }
+      firebase.auth().signInWithEmailAndPassword(email, pass)
+        .catch(() => showLoginError('Invalid email or password.'));
     });
 
     function logout() {
-      document.getElementById('appView').classList.add('hidden');
-      document.getElementById('loginView').classList.remove('hidden');
+      firebase.auth().signOut();
     }
 
     function switchTab(name) {
