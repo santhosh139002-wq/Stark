@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKP Arts & Science College — RFID Attendance Recorder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .badge-P { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-A { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .badge-L { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .tab-active { background: #1e3a8a; color: #ffffff; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-100 text-blue-900 font-bold text-xl mb-3">SKP</div>
+        <h1 class="text-xl font-bold text-slate-900">SKP Arts and Science College</h1>
+        <p class="text-xs text-slate-500 mt-1">Department of Business Administration • I - Year (2026–2027)</p>
+        <p class="text-xs font-medium text-blue-700 mt-0.5">RFID Attendance Management System</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+          <input id="loginEmail" type="email" required placeholder="admin@skpcollege.edu"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:outline-none text-sm" />
+        </div>
+        <p id="loginError" class="text-xs text-red-600 hidden">Invalid email or password. Use demo credentials below.</p>
+        <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg transition text-sm">
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+        <span>Demo: <b>admin@skpcollege.edu</b> / <b>admin123</b></span>
+        <button onclick="autoFillDemo()" class="text-blue-700 hover:underline font-semibold">Auto-fill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <!-- TOP BAR -->
+    <header class="bg-blue-950 text-white shadow-md sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="font-bold text-base md:text-lg leading-tight">SKP Arts & Science College (Co-Ed)</h1>
+          <p class="text-[11px] text-blue-200">Dept. of Business Administration • I-Year (Even Sem 2026–2027) • Tutor: Mrs. A. Suganya</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openRfidModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow transition">
+            + Simulate RFID Tap
+          </button>
+          <button onclick="logout()" class="bg-blue-800 hover:bg-blue-700 text-white text-xs font-medium px-3 py-2 rounded-lg transition">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <div class="bg-white border-b border-slate-200 text-slate-700">
+        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
+          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn tab-active px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Dashboard</button>
+          <button data-tab="matrix" onclick="switchTab('matrix')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Period-to-Period Attendance</button>
+          <button data-tab="reports" onclick="switchTab('reports')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Daily & % Reports</button>
+          <button data-tab="students" onclick="switchTab('students')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Students & RFID Cards</button>
+          <button data-tab="timetable" onclick="switchTab('timetable')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Timetable & Faculty</button>
+          <button data-tab="esp32" onclick="switchTab('esp32')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">ESP32 Hardware Code</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+
+      <!-- 1. DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Total Students</p>
+            <p id="kpiTotalStudents" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Class Avg Attendance</p>
+            <p id="kpiAvgAttendance" class="text-2xl font-bold text-emerald-600 mt-1">0%</p>
+          </div>
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Today's Present Marks</p>
+            <p id="kpiPresentToday" class="text-2xl font-bold text-blue-700 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Shortage (&lt; 75%)</p>
+            <p id="kpiShortage" class="text-2xl font-bold text-red-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-900 mb-3">Recent RFID Tap Logs</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Time</th>
+                  <th class="py-2.5 px-3">Student</th>
+                  <th class="py-2.5 px-3">RFID UID</th>
+                  <th class="py-2.5 px-3">Day Order</th>
+                  <th class="py-2.5 px-3">Period</th>
+                  <th class="py-2.5 px-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentLogsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PERIOD-TO-PERIOD MATRIX -->
+      <section id="tab-matrix" class="hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500">Date</label>
+              <input id="matrixDate" type="date" onchange="renderMatrix()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500">Day Order</label>
+              <select id="matrixDayOrder" onchange="renderMatrix()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium">
+                <option value="I">Day Order I</option>
+                <option value="II">Day Order II</option>
+                <option value="III">Day Order III</option>
+                <option value="IV">Day Order IV</option>
+                <option value="V">Day Order V</option>
+                <option value="VI">Day Order VI</option>
+              </select>
+            </div>
+          </div>
+          <div class="text-xs text-slate-500 flex items-center gap-2">
+            <span>Click any badge to cycle:</span>
+            <span class="badge-P px-2 py-0.5 rounded font-bold">P</span>
+            <span class="badge-A px-2 py-0.5 rounded font-bold">A</span>
+            <span class="badge-L px-2 py-0.5 rounded font-bold">L</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead id="matrixHead" class="bg-blue-50 text-blue-950 border-b border-blue-100"></thead>
+            <tbody id="matrixBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. DAILY & PERCENTAGE REPORTS -->
+      <section id="tab-reports" class="hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-sm font-bold text-slate-900">Cumulative Attendance Percentage Report</h2>
+          <button onclick="exportCSV()" class="bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+            Download CSV Report
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 border-b">
+              <tr>
+                <th class="py-3 px-4">Roll No</th>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">RFID UID</th>
+                <th class="py-3 px-4 text-center">Present</th>
+                <th class="py-3 px-4 text-center">Late</th>
+                <th class="py-3 px-4 text-center">Absent</th>
+                <th class="py-3 px-4 text-center">Total Periods</th>
+                <th class="py-3 px-4 w-56">Percentage</th>
+              </tr>
+            </thead>
+            <tbody id="reportsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. STUDENTS & RFID MANAGEMENT -->
+      <section id="tab-students" class="hidden space-y-4">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <h2 class="text-sm font-bold text-slate-900 mb-3">Add New Student & Assign RFID Card</h2>
+          <form id="addStudentForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="stuRoll" type="text" placeholder="Roll No (e.g., 26BBA06)" required class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            <input id="stuName" type="text" placeholder="Full Name" required class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            <input id="stuRfid" type="text" placeholder="RFID UID (e.g., A1 B2 C3 D4)" required class="border border-slate-300 rounded-lg px-3 py-2 text-xs uppercase" />
+            <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg px-4 py-2 text-xs">
+              + Add Student
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 border-b">
+              <tr>
+                <th class="py-3 px-4">Roll No</th>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">RFID UID</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. TIMETABLE & FACULTY -->
+      <section id="tab-timetable" class="hidden space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-x-auto">
+          <h2 class="text-sm font-bold text-slate-900 mb-3">Class Timetable (2026–2027) — Even Semester</h2>
+          <table class="w-full text-center text-xs border-collapse border border-slate-200">
+            <thead class="bg-blue-950 text-white">
+              <tr>
+                <th class="border border-slate-300 py-2 px-3">Day Order</th>
+                <th class="border border-slate-300 py-2 px-2">Hour 1<br><span class="font-normal text-[10px]">09:30–10:10</span></th>
+                <th class="border border-slate-300 py-2 px-2">Hour 2<br><span class="font-normal text-[10px]">10:10–10:50</span></th>
+                <th class="border border-slate-300 py-2 px-2">Hour 3<br><span class="font-normal text-[10px]">10:50–11:30</span></th>
+                <th class="border border-slate-300 py-2 px-1 bg-amber-600 text-[10px]">BREAK</th>
+                <th class="border border-slate-300 py-2 px-2">Hour 4<br><span class="font-normal text-[10px]">11:45–12:25</span></th>
+                <th class="border border-slate-300 py-2 px-2">Hour 5<br><span class="font-normal text-[10px]">12:25–01:05</span></th>
+                <th class="border border-slate-300 py-2 px-2">Hour 6<br><span class="font-normal text-[10px]">01:05–01:45</span></th>
+              </tr>
+            </thead>
+            <tbody id="timetableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-x-auto">
+          <h2 class="text-sm font-bold text-slate-900 mb-3">Subject & Faculty Directory</h2>
+          <table class="w-full text-left text-xs border-collapse border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="border border-slate-200 py-2 px-3">S.No</th>
+                <th class="border border-slate-200 py-2 px-3">Subject Name</th>
+                <th class="border border-slate-200 py-2 px-3">Subject Code</th>
+                <th class="border border-slate-200 py-2 px-3">Faculty Handling</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="border py-2 px-3">1</td><td class="border py-2 px-3">General Tamil – II</td><td class="border py-2 px-3">26ULT20</td><td class="border py-2 px-3">Mr. K. Govindan</td></tr>
+              <tr><td class="border py-2 px-3">2</td><td class="border py-2 px-3">General English – II</td><td class="border py-2 px-3">26ULE20</td><td class="border py-2 px-3">Mrs. P. Sripriya</td></tr>
+              <tr><td class="border py-2 px-3">3</td><td class="border py-2 px-3">Marketing Management (MM)</td><td class="border py-2 px-3">—</td><td class="border py-2 px-3">Mrs. S. Indumathi</td></tr>
+              <tr><td class="border py-2 px-3">4</td><td class="border py-2 px-3">Management Accounting (MA)</td><td class="border py-2 px-3">—</td><td class="border py-2 px-3">Mrs. A. Suganya</td></tr>
+              <tr><td class="border py-2 px-3">5</td><td class="border py-2 px-3">Business Statistics – II (STAT)</td><td class="border py-2 px-3">—</td><td class="border py-2 px-3">Mrs. Franklinanancia</td></tr>
+              <tr><td class="border py-2 px-3">6</td><td class="border py-2 px-3">Computer Application in Business (CAB)</td><td class="border py-2 px-3">—</td><td class="border py-2 px-3">Mr. P. Niteesh</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. ESP32 HARDWARE INTEGRATION -->
+      <section id="tab-esp32" class="hidden space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-900 mb-2">ESP32 + MFRC522 Arduino Code</h2>
+          <p class="text-xs text-slate-500 mb-3">Wire SDA → GPIO 5, SCK → GPIO 18, MOSI → GPIO 23, MISO → GPIO 19, RST → GPIO 22, 3.3V → 3.3V, GND → GND.</p>
+          <pre class="bg-slate-900 text-emerald-300 p-4 rounded-xl text-[11px] overflow-x-auto leading-relaxed"><code>#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN  5
+#define RST_PIN 22
+
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
+const char* serverUrl = "https://YOUR_BACKEND_ENDPOINT/api/attendance";
+
+MFRC522 mfrc522(SS_PIN, RST_PIN);
+
+void setup() {
+  Serial.begin(115200);
+  SPI.begin();
+  mfrc522.PCD_Init();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi Connected! Tap RFID card...");
+}
+
+void loop() {
+  if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) return;
+
+  String uid = "";
+  for (byte i = 0; i &lt; mfrc522.uid.size; i++) {
+    uid += String(mfrc522.uid.uidByte[i] &lt; 0x10 ? "0" : "");
+    uid += String(mfrc522.uid.uidByte[i], HEX);
+    if (i &lt; mfrc522.uid.size - 1) uid += " ";
+  }
+  uid.toUpperCase();
+  Serial.println("Card UID: " + uid);
+
+  if (WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+    http.begin(serverUrl);
+    http.addHeader("Content-Type", "application/json");
+    String payload = "{\"rfid\":\"" + uid + "\"}";
+    int code = http.POST(payload);
+    Serial.println("HTTP Response: " + String(code));
+    http.end();
+  }
+
+  mfrc522.PICC_HaltA();
+  delay(1500);
+}</code></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SIMULATE RFID TAP MODAL -->
+  <div id="rfidModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-1">Simulate ESP32 RFID Tap</h3>
+      <p class="text-xs text-slate-500 mb-4">Marks the student Present (P) for the selected Day Order and Period.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium mb-1">Select Student / Card</label>
+          <select id="simStudent" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-medium mb-1">Day Order</label>
+            <select id="simDayOrder" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+              <option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Period</label>
+            <select id="simPeriod" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+              <option value="0">Hour 1 (09:30)</option>
+              <option value="1">Hour 2 (10:10)</option>
+              <option value="2">Hour 3 (10:50)</option>
+              <option value="3">Hour 4 (11:45)</option>
+              <option value="4">Hour 5 (12:25)</option>
+              <option value="5">Hour 6 (01:05)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeRfidModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button onclick="simulateTap()" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Tap Card Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PERIOD_TIMES = ['09:30–10:10', '10:10–10:50', '10:50–11:30', '11:45–12:25', '12:25–01:05', '01:05–01:45'];
+    const TIMETABLE = {
+      I:   ['English', 'Tamil', 'MA', 'STAT', 'MM', 'English'],
+      II:  ['STAT', 'MM', 'MA', 'English', 'Tamil', 'MA'],
+      III: ['MA', 'English', 'Tamil', 'STAT', 'CAB', 'MM'],
+      IV:  ['MM', 'STAT', 'Tamil', 'MA', 'English', 'STAT'],
+      V:   ['STAT', 'Tamil', 'English', 'MM', 'MA', 'Tamil'],
+      VI:  ['CAB', 'STAT', 'MM', 'Tamil', 'English', 'MA']
+    };
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    let state = JSON.parse(localStorage.getItem('skp_rfid_state')) || {
+      students: [
+        { id: '1', roll: '26BBA01', name: 'Arjun Kumar', rfid: 'A1 B2 C3 D4' },
+        { id: '2', roll: '26BBA02', name: 'Divya Priya', rfid: 'E5 F6 12 34' },
+        { id: '3', roll: '26BBA03', name: 'Karthik Raja', rfid: '9A 8B 7C 6D' },
+        { id: '4', roll: '26BBA04', name: 'Sneha M', rfid: '4F 3E 2D 1C' },
+        { id: '5', roll: '26BBA05', name: 'Vignesh S', rfid: '77 88 99 AA' }
+      ],
+      records: {},
+      logs: []
+    };
+
+    function saveState() {
+      localStorage.setItem('skp_rfid_state', JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function autoFillDemo() {
+      document.getElementById('loginEmail').value = 'admin@skpcollege.edu';
+      document.getElementById('loginPassword').value = 'admin123';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      if (email === 'admin@skpcollege.edu' && pass === 'admin123') {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('matrixDate').value = todayStr;
+        renderAll();
+      } else {
+        document.getElementById('loginError').classList.remove('hidden');
+      }
+    });
+
+    function logout() {
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+      document.querySelector(`[data-tab="${name}"]`).classList.add('tab-active');
+      renderAll();
+    }
+
+    function getStatus(date, studentId, pIdx) {
+      return state.records[date]?.[studentId]?.[pIdx] || 'A';
+    }
+
+    function cycleStatus(date, studentId, pIdx) {
+      if (!state.records[date]) state.records[date] = {};
+      if (!state.records[date][studentId]) state.records[date][studentId] = ['A','A','A','A','A','A'];
+      const cur = state.records[date][studentId][pIdx];
+      state.records[date][studentId][pIdx] = cur === 'P' ? 'A' : cur === 'A' ? 'L' : 'P';
+      saveState();
+      renderAll();
+    }
+
+    function renderMatrix() {
+      const date = document.getElementById('matrixDate').value || todayStr;
+      const order = document.getElementById('matrixDayOrder').value;
+      const subjects = TIMETABLE[order];
+
+      document.getElementById('matrixHead').innerHTML = `
+        <tr>
+          <th class="py-3 px-4">Student</th>
+          ${subjects.map((sub, i) => `
+            ${i === 3 ? '<th class="py-2 px-1 bg-amber-100 text-amber-800 text-[10px] text-center">BREAK<br>11:30–11:45</th>' : ''}
+            <th class="py-2.5 px-2 text-center">
+              <div class="font-bold">P${i+1}: ${sub}</div>
+              <div class="text-[10px] font-normal text-slate-500">${PERIOD_TIMES[i]}</div>
+            </th>
+          `).join('')}
+        </tr>`;
+
+      document.getElementById('matrixBody').innerHTML = state.students.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4">
+            <div class="font-semibold text-slate-900">${s.name}</div>
+            <div class="text-[10px] text-slate-500">${s.roll} • ${s.rfid}</div>
+          </td>
+          ${[0,1,2,3,4,5].map(i => {
+            const st = getStatus(date, s.id, i);
+            return `${i === 3 ? '<td class="bg-amber-50/50 text-center text-[10px] text-amber-700">—</td>' : ''}
+              <td class="py-2.5 px-2 text-center">
+                <button onclick="cycleStatus('${date}','${s.id}',${i})" class="badge-${st} w-8 h-8 rounded-lg font-bold text-xs transition hover:scale-105">${st}</button>
+              </td>`;
+          }).join('')}
+        </tr>`).join('');
+    }
+
+    function calcStats(studentId) {
+      let P = 0, L = 0, A = 0, total = 0;
+      const dates = Object.keys(state.records);
+      if (dates.length === 0) return { P: 0, L: 0, A: 0, total: 0, pct: 0 };
+      dates.forEach(d => {
+        const arr = state.records[d]?.[studentId] || ['A','A','A','A','A','A'];
+        arr.forEach(st => {
+          total++;
+          if (st === 'P') P++;
+          else if (st === 'L') L++;
+          else A++;
+        });
+      });
+      const pct = total ? Math.round(((P + L) / total) * 100) : 0;
+      return { P, L, A, total, pct };
+    }
+
+    function renderReportsAndKPIs() {
+      let sumPct = 0, shortage = 0, presentToday = 0;
+      const todayRec = state.records[todayStr] || {};
+      Object.values(todayRec).forEach(arr => arr.forEach(st => { if (st === 'P' || st === 'L') presentToday++; }));
+
+      document.getElementById('reportsBody').innerHTML = state.students.map(s => {
+        const st = calcStats(s.id);
+        sumPct += st.pct;
+        if (st.total > 0 && st.pct < 75) shortage++;
+        const barColor = st.pct >= 75 ? 'bg-emerald-500' : st.pct >= 65 ? 'bg-amber-500' : 'bg-red-500';
+        return `
+          <tr>
+            <td class="py-3 px-4 font-medium">${s.roll}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900">${s.name}</td>
+            <td class="py-3 px-4 text-slate-500">${s.rfid}</td>
+            <td class="py-3 px-4 text-center text-emerald-700 font-semibold">${st.P}</td>
+            <td class="py-3 px-4 text-center text-amber-700 font-semibold">${st.L}</td>
+            <td class="py-3 px-4 text-center text-red-700 font-semibold">${st.A}</td>
+            <td class="py-3 px-4 text-center">${st.total}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 bg-slate-200 rounded-full h-2 overflow-hidden">
+                  <div class="${barColor} h-2 rounded-full" style="width:${st.pct}%"></div>
+                </div>
+                <span class="font-bold w-9 text-right">${st.pct}%</span>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('kpiTotalStudents').textContent = state.students.length;
+      document.getElementById('kpiAvgAttendance').textContent = state.students.length ? Math.round(sumPct / state.students.length) + '%' : '0%';
+      document.getElementById('kpiPresentToday').textContent = presentToday;
+      document.getElementById('kpiShortage').textContent = shortage;
+
+      document.getElementById('recentLogsBody').innerHTML = state.logs.length
+        ? state.logs.slice(0, 8).map(l => `
+          <tr>
+            <td class="py-2 px-3 text-slate-500">${l.time}</td>
+            <td class="py-2 px-3 font-medium">${l.name}</td>
+            <td class="py-2 px-3 text-slate-500">${l.rfid}</td>
+            <td class="py-2 px-3">Order ${l.order}</td>
+            <td class="py-2 px-3">P${l.period + 1} (${TIMETABLE[l.order][l.period]})</td>
+            <td class="py-2 px-3"><span class="badge-P px-2 py-0.5 rounded font-bold text-[10px]">PRESENT</span></td>
+          </tr>`).join('')
+        : '<tr><td colspan="6" class="py-4 text-center text-slate-400">No RFID taps yet. Click "+ Simulate RFID Tap" above!</td></tr>';
+    }
+
+    function renderStudents() {
+      document.getElementById('studentsBody').innerHTML = state.students.map(s => `
+        <tr>
+          <td class="py-3 px-4 font-medium">${s.roll}</td>
+          <td class="py-3 px-4 font-semibold">${s.name}</td>
+          <td class="py-3 px-4 font-mono text-slate-600">${s.rfid}</td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="deleteStudent('${s.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('addStudentForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.students.push({
+        id: Date.now().toString(),
+        roll: document.getElementById('stuRoll').value.trim(),
+        name: document.getElementById('stuName').value.trim(),
+        rfid: document.getElementById('stuRfid').value.trim().toUpperCase()
+      });
+      saveState();
+      e.target.reset();
+      showToast('Student added successfully!');
+      renderAll();
+    });
+
+    function deleteStudent(id) {
+      state.students = state.students.filter(s => s.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderTimetable() {
+      document.getElementById('timetableBody').innerHTML = Object.entries(TIMETABLE).map(([order, subs]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="border border-slate-200 py-2.5 px-3 font-bold bg-slate-50">${order}</td>
+          ${subs.map((sub, i) => `
+            ${i === 3 ? '<td class="border border-slate-200 bg-amber-50 text-[10px] font-semibold text-amber-700">11:30–11:45</td>' : ''}
+            <td class="border border-slate-200 py-2.5 px-2 font-medium">${sub}</td>
+          `).join('')}
+        </tr>`).join('');
+    }
+
+    function openRfidModal() {
+      document.getElementById('simStudent').innerHTML = state.students.map(s => `<option value="${s.id}">${s.name} (${s.rfid})</option>`).join('');
+      document.getElementById('rfidModal').classList.remove('hidden');
+    }
+
+    function closeRfidModal() {
+      document.getElementById('rfidModal').classList.add('hidden');
+    }
+
+    function simulateTap() {
+      const id = document.getElementById('simStudent').value;
+      const order = document.getElementById('simDayOrder').value;
+      const pIdx = parseInt(document.getElementById('simPeriod').value, 10);
+      const stu = state.students.find(s => s.id === id);
+      if (!stu) return;
+
+      const date = document.getElementById('matrixDate').value || todayStr;
+      if (!state.records[date]) state.records[date] = {};
+      if (!state.records[date][stu.id]) state.records[date][stu.id] = ['A','A','A','A','A','A'];
+      state.records[date][stu.id][pIdx] = 'P';
+
+      state.logs.unshift({
+        time: new Date().toLocaleTimeString(),
+        name: stu.name,
+        rfid: stu.rfid,
+        order,
+        period: pIdx
+      });
+
+      saveState();
+      closeRfidModal();
+      showToast(`RFID Tap Recorded: ${stu.name} — P${pIdx + 1} (${TIMETABLE[order][pIdx]})`);
+      renderAll();
+    }
+
+    function exportCSV() {
+      let csv = 'Roll No,Name,RFID UID,Present,Late,Absent,Total Periods,Percentage\n';
+      state.students.forEach(s => {
+        const st = calcStats(s.id);
+        csv += `${s.roll},"${s.name}",${s.rfid},${st.P},${st.L},${st.A},${st.total},${st.pct}%\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `SKP_Attendance_Report_${todayStr}.csv`;
+      a.click();
+    }
+
+    function renderAll() {
+      renderMatrix();
+      renderReportsAndKPIs();
+      renderStudents();
+      renderTimetable();
+    }
+  </script>
+</body>
+</html>
