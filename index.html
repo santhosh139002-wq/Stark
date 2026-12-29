@@ -87,9 +87,12 @@
     <!-- TOP BAR -->
     <header class="bg-blue-950 text-white shadow-md sticky top-0 z-40">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMenu(true)" aria-label="Home menu" class="bg-blue-800 text-white text-2xl leading-none w-10 h-10 rounded-lg shrink-0">&#127968;</button>
         <div>
           <h1 class="font-bold text-base md:text-lg leading-tight">SKP Arts & Science College (Co-Ed)</h1>
           <p class="text-[11px] text-blue-200">Dept. of Business Administration • I-Year (Even Sem 2026–2027) • Tutor: Mrs. A. Suganya</p>
+        </div>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="openRfidModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow transition">
@@ -101,18 +104,22 @@
         </div>
       </div>
 
-      <!-- NAVIGATION TABS -->
-      <div class="bg-white border-b border-slate-200 text-slate-700">
-        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-2">
-          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn tab-active px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Dashboard</button>
-          <button data-tab="matrix" onclick="switchTab('matrix')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Period-to-Period Attendance</button>
-          <button data-tab="reports" onclick="switchTab('reports')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Daily & % Reports</button>
-          <button data-tab="students" onclick="switchTab('students')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Students & RFID Cards</button>
-          <button data-tab="timetable" onclick="switchTab('timetable')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">Timetable & Faculty</button>
-          <button data-tab="esp32" onclick="switchTab('esp32')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap hover:bg-slate-100">ESP32 Hardware Code</button>
-        </div>
-      </div>
     </header>
+
+    <!-- SIDE MENU -->
+    <div id="sideMenu" class="hidden fixed inset-0 z-50">
+      <div class="absolute inset-0 bg-black/60" onclick="toggleMenu(false)"></div>
+      <nav class="absolute top-0 left-0 h-full w-72 max-w-[85%] overflow-y-auto p-3 flex flex-col gap-1 shadow-2xl" style="background:#3b2416">
+        <button onclick="toggleMenu(false)" aria-label="Close menu" class="self-end text-2xl w-10 h-10">&#10005;</button>
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn tab-active text-left px-3 py-3 rounded-lg text-sm font-semibold">&#128202; Dashboard</button>
+        <button data-tab="matrix" onclick="switchTab('matrix')" class="tab-btn text-left px-3 py-3 rounded-lg text-sm font-semibold">&#128344; Period-to-Period Attendance</button>
+        <button data-tab="timetable" onclick="switchTab('timetable')" class="tab-btn text-left px-3 py-3 rounded-lg text-sm font-semibold">&#128197; Timetable</button>
+        <button data-tab="faculty" onclick="switchTab('faculty')" class="tab-btn text-left px-3 py-3 rounded-lg text-sm font-semibold">&#128105;&#8205;&#127979; Faculty</button>
+        <button data-tab="reports" onclick="switchTab('reports')" class="tab-btn text-left px-3 py-3 rounded-lg text-sm font-semibold">&#128200; Daily &amp; % Reports</button>
+        <button data-tab="students" onclick="switchTab('students')" class="tab-btn text-left px-3 py-3 rounded-lg text-sm font-semibold">&#127891; Students &amp; RFID Cards</button>
+        <button data-tab="esp32" onclick="switchTab('esp32')" class="tab-btn text-left px-3 py-3 rounded-lg text-sm font-semibold">&#128268; ESP32 Hardware Code</button>
+      </nav>
+    </div>
 
     <!-- CONTENT AREA -->
     <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
@@ -272,6 +279,10 @@
           </table>
         </div>
 
+      </section>
+
+      <!-- FACULTY -->
+      <section id="tab-faculty" class="hidden space-y-6">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 overflow-x-auto">
           <h2 class="text-sm font-bold text-slate-900 mb-3">Subject & Faculty Directory</h2>
           <table class="w-full text-left text-xs border-collapse border border-slate-200">
@@ -523,7 +534,12 @@ void loop() {
     }
 
     function logout() {
+      toggleMenu(false);
       firebase.auth().signOut();
+    }
+
+    function toggleMenu(open) {
+      document.getElementById('sideMenu').classList.toggle('hidden', !open);
     }
 
     function switchTab(name) {
@@ -531,6 +547,8 @@ void loop() {
       document.getElementById('tab-' + name).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
       document.querySelector(`[data-tab="${name}"]`).classList.add('tab-active');
+      toggleMenu(false);
+      window.scrollTo(0, 0);
       renderAll();
     }
 
